@@ -3,3 +3,9 @@ __pycache__/
 data/
 *.pth
 .DS_Store
+*.onnx
+*.spec
+build/
+dist/
+training_curves.png
+.backup/

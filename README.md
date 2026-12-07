@@ -1,45 +1,70 @@
-# MNIST Handwritten Digit Recognition (CNN)
-PyTorch实现手写数字0-9识别，深度学习入门项目
+# MNIST 手写数字识别
 
-## ✨ 功能
-1. 自动加载MNIST手写数字数据集
-2. 搭建CNN卷积神经网络训练
-3. 输出测试集识别准确率
-4. 支持输入28×28灰度图片进行预测
+用 PyTorch 训练一个 CNN 识别 0~9。训练完把模型导出成 ONNX，另写了一个可以用鼠标写数字的桌面程序，并打包成了 exe。
 
-## 🧠 网络结构
-- 卷积层1：1通道 → 32通道，3x3卷积核
-- 池化层：2x2最大池化
-- 卷积层2：32通道 → 64通道，3x3卷积核
-- 池化层：2x2最大池化
-- 全连接层1：64×7×7 → 128
-- 输出层：128 → 10（对应数字0~9）
+测试集准确率大概 99.2%。自己手写、拍照的图片也能识别，预处理里会做裁剪、居中和二值化。
 
-## 📦 运行
-1. 安装依赖
+## 文件
+
+- `model.py`：CNN 网络结构
+- `train.py`：训练、评估、导出模型
+- `preprocess.py`：把图片处理成 28×28 的输入
+- `predict.py`：命令行识别一张图片
+- `digit_app.py`：手写画板窗口
+- `build_exe.py`：打包 Windows 程序
+- `mnist_cnn_model.pth` / `mnist_cnn.onnx`：训练好的权重和导出后的模型
+- `data/`：MNIST 数据集
+- `dist/手写数字识别.exe`：打包好的程序
+
+## 运行
+
+先装依赖：
+
 ```bash
 pip install -r requirements.txt
 ```
 
-2. 训练模型
-```bash
-python train.py
-```
-训练完成后会生成 `mnist_cnn_model.pth` 模型文件
+训练（数据集已经在 `data/`，第一次运行没有才会去下载）：
 
-3. 预测图片
 ```bash
-python predict.py
+python train.py --epochs 12 --batch-size 128 --lr 0.01 --dropout 0.25
 ```
 
-## 📌 说明
-- 第一次运行会自动下载MNIST数据集，存到data文件夹
-- 自动优先使用CUDA，无GPU则使用CPU运行
-- 预测图片要求：白底黑字，程序会自动反色处理
-- CNN相比全连接网络，对数字位置偏移更鲁棒
+参数可以用 `python train.py --help` 查看。训练会输出当前轮的 loss 和准确率，把最好的权重存成 `mnist_cnn_model.pth`，同时导出 `mnist_cnn.onnx` 和训练曲线。
 
-## 📈 可拓展方向
-- 增加Dropout正则化，防止过拟合
-- 增加绘图，画出训练loss和准确率变化曲线
-- 增加FGSM对抗样本攻击（人工智能安全方向）
-- 做简单网页上传图片识别
+识别一张图片：
+
+```bash
+python predict.py test.png
+```
+
+打开手写画板：
+
+```bash
+python digit_app.py
+```
+
+在左边黑板上用鼠标写数字，点识别；也可以点打开图片识别本地文件。
+
+打包 exe：
+
+```bash
+python build_exe.py
+```
+
+打包结果在 `dist/手写数字识别.exe`，可以直接双击运行，不用装 Python。打包缓存放在项目外的临时目录里，不会污染这个文件夹。
+
+## 网络结构
+
+两层卷积加两层全连接：
+
+- Conv 1→32，3×3，ReLU，2×2 MaxPool
+- Conv 32→64，3×3，ReLU，2×2 MaxPool
+- Linear 64×7×7→128，ReLU，Dropout
+- Linear 128→10
+
+## 几点说明
+
+- 有 CUDA 就用 GPU，没有就用 CPU。
+- 预处理会根据边框亮度判断黑白，所以白底黑字和黑底白字都能识别。
+- dropout 层没有参数，旧版本的权重文件可以直接拿来用。

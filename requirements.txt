@@ -1,3 +1,8 @@
 torch
 torchvision
 pillow
+numpy
+onnx
+onnxruntime
+matplotlib
+pyinstaller
